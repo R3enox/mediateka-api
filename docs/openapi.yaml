@@ -148,7 +148,7 @@ paths:
       operationId: listMedia
       summary: List the user's items
       description: |
-        The newest items are first. A page after the last one has an empty list. Unknown query parameters are ignored.
+        The newest items are first, unless `sort` is set. With `sort=rating`, items without a rating are always last, and items with the same rating, and items without a rating, are ordered newest first. A page after the last one has an empty list. Unknown query parameters are ignored.
       security:
         - session: []
       parameters:
@@ -157,6 +157,18 @@ paths:
           description: Return only the items with this status.
           schema:
             $ref: "#/components/schemas/MediaStatus"
+        - name: sort
+          in: query
+          description: Sort the items by this field.
+          schema:
+            type: string
+            enum: [rating]
+        - name: order
+          in: query
+          description: The sort direction, `desc` when it is not set. Allowed only together with `sort`.
+          schema:
+            type: string
+            enum: [asc, desc]
         - name: page
           in: query
           schema:
@@ -180,7 +192,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/MediaPage"
         "400":
-          description: A query parameter is not valid.
+          description: A query parameter is not valid, or `order` is sent without `sort`.
           content:
             application/json:
               schema:
