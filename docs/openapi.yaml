@@ -152,6 +152,11 @@ paths:
       security:
         - session: []
       parameters:
+        - name: type
+          in: query
+          description: Return only the items of this type.
+          schema:
+            $ref: "#/components/schemas/MediaType"
         - name: status
           in: query
           description: Return only the items with this status.
@@ -186,7 +191,7 @@ paths:
             default: 20
       responses:
         "200":
-          description: One page of items, with the totals for the current filter.
+          description: One page of items, with the totals for the current filters.
           content:
             application/json:
               schema:

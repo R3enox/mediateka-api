@@ -121,6 +121,13 @@ describe("an item address that cannot be decoded", () => {
 });
 
 describe("GET /media", () => {
+  async function listTitles(query: string): Promise<string[]> {
+    const res = await agent.get(`/media?${query}`);
+    expect(res.status).toBe(200);
+    const { items } = res.body as { items: { title: string }[] };
+    return items.map((item) => item.title);
+  }
+
   it("returns 401 without a session", async () => {
     const res = await request(app).get("/media");
 
@@ -178,6 +185,100 @@ describe("GET /media", () => {
     expect(res.body).toHaveProperty("errors.page");
   });
 
+  describe("filtered by type", () => {
+    // Listed from the oldest to the newest.
+    const seed = [
+      { title: "Book three", type: "book", status: "completed", rating: 3 },
+      { title: "Movie", type: "movie", status: "completed", rating: 4 },
+      { title: "Book planned", type: "book", status: "planned" },
+      { title: "Series", type: "series", status: "in_progress" },
+      { title: "Book unrated", type: "book", status: "completed" },
+      { title: "Game old", type: "game", status: "planned" },
+      { title: "Book five", type: "book", status: "completed", rating: 5 },
+      { title: "Game new", type: "game", status: "planned" },
+    ];
+
+    beforeEach(async () => {
+      for (const item of seed) {
+        await agent.post("/media").send(item);
+      }
+    });
+
+    it.each([
+      [
+        "type=book",
+        ["Book five", "Book unrated", "Book planned", "Book three"],
+      ],
+      ["type=movie", ["Movie"]],
+      ["type=series", ["Series"]],
+      ["type=game", ["Game new", "Game old"]],
+      [
+        "type=book&status=completed",
+        ["Book five", "Book unrated", "Book three"],
+      ],
+      [
+        "type=book&sort=rating",
+        ["Book five", "Book three", "Book unrated", "Book planned"],
+      ],
+    ])("lists only the matching items: %s", async (query, expected) => {
+      expect(await listTitles(query)).toEqual(expected);
+    });
+
+    it("lists items of every type without the filter", async () => {
+      expect(await listTitles("")).toHaveLength(seed.length);
+    });
+
+    it("filters and sorts the list before it is divided into pages", async () => {
+      const query =
+        "type=book&status=completed&sort=rating&order=asc&perPage=2";
+
+      const pages = [
+        await listTitles(`${query}&page=1`),
+        await listTitles(`${query}&page=2`),
+      ];
+
+      expect(pages).toEqual([["Book three", "Book five"], ["Book unrated"]]);
+    });
+
+    it.each([
+      ["type=book&perPage=3", 3, 4, 2],
+      ["type=book&status=completed&perPage=2", 2, 3, 2],
+      ["type=book&perPage=3&page=9", 0, 4, 2],
+      ["type=movie&status=planned", 0, 0, 0],
+    ])(
+      "counts only the matching items: %s",
+      async (query, itemsOnPage, totalItems, totalPages) => {
+        const res = await agent.get(`/media?${query}`);
+
+        expect(res.status).toBe(200);
+        expect(res.body).toMatchObject({ totalItems, totalPages });
+        const { items } = res.body as { items: unknown[] };
+        expect(items).toHaveLength(itemsOnPage);
+      },
+    );
+
+    it("leaves out the items of another user", async () => {
+      const other = request.agent(app);
+      await other
+        .post("/auth/register")
+        .send({ email: "other@example.com", password: "password123" });
+      await other.post("/media").send({ title: "Other game", type: "game" });
+
+      const res = await other.get("/media?type=game");
+
+      expect(res.body).toMatchObject({
+        items: [{ title: "Other game" }],
+        totalItems: 1,
+      });
+    });
+  });
+
+  it("returns 401 without a session for an invalid type", async () => {
+    const res = await request(app).get("/media?type=podcast");
+
+    expect(res.status).toBe(401);
+  });
+
   describe("sorted by rating", () => {
     // Listed from the oldest to the newest.
     const seed = [
@@ -207,13 +308,6 @@ describe("GET /media", () => {
       "Unrated",
       "Planned old",
     ];
-
-    async function listTitles(query: string): Promise<string[]> {
-      const res = await agent.get(`/media?${query}`);
-      expect(res.status).toBe(200);
-      const { items } = res.body as { items: { title: string }[] };
-      return items.map((item) => item.title);
-    }
 
     beforeEach(async () => {
       for (const item of seed) {
@@ -261,6 +355,13 @@ describe("GET /media", () => {
   });
 
   it.each([
+    ["type=podcast", ["type"]],
+    ["type=", ["type"]],
+    ["type=BOOK", ["type"]],
+    ["type=book&type=book", ["type"]],
+    ["type=book&type=movie", ["type"]],
+    ["type=podcast&status=done", ["status", "type"]],
+    ["type=podcast&order=asc", ["order", "type"]],
     ["sort=title", ["sort"]],
     ["sort=", ["sort"]],
     ["sort=RATING", ["sort"]],
@@ -274,7 +375,7 @@ describe("GET /media", () => {
     ["order=up", ["order"]],
     ["page=0&order=asc", ["order", "page"]],
     ["sort=title&order=asc", ["sort"]],
-  ])("rejects invalid sorting: %s", async (query, fields) => {
+  ])("rejects an invalid type or sorting: %s", async (query, fields) => {
     const res = await agent.get(`/media?${query}`);
 
     expect(res.status).toBe(400);

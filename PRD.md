@@ -8,7 +8,7 @@ A REST API to keep a personal list of books, movies, series and games. Each user
 
 - Account: register, log in, log out, get the current user.
 - Media items: create, read, update and delete an item.
-- List: get the items page by page, with an optional filter by status and optional sorting by rating.
+- List: get the items page by page, with optional filters by type and status and optional sorting by rating.
 - API documentation: read and try every endpoint on one page in the browser, without login.
 
 The product has no other features.
@@ -41,7 +41,7 @@ The product has no other features.
 - The newest items are first by default.
 - The list can be sorted by rating, from the highest (default) or from the lowest. Items without a rating are always last. Items with the same rating, and items without a rating, are ordered newest first.
 - A page has 20 items by default and 100 at most.
-- The response includes the total number of items and pages for the current filter.
+- The response includes the total number of items and pages for the current filters.
 
 ## Open questions
 
