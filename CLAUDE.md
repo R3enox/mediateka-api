@@ -6,6 +6,7 @@ REST API for a personal media list. Each feature folder in `src/` follows one pa
 
 - `PRD.md`: product scope and business rules. Read it before you add or change behavior that an API client can see.
 - `ROADMAP.md`: tasks in priority order with their status. Read it when you choose, start or finish a task.
+- `specs/`: one specification per feature. Read the feature's file before you plan, implement, review or change that feature.
 - `CLAUDE.uk.md` and `PRD.uk.md`: Ukrainian translations for people. The English files are the source of truth. Update the translation in the same change as its English file.
 
 ## Checks
