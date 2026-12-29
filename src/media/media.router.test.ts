@@ -102,6 +102,24 @@ describe("DELETE /media/:id", () => {
   });
 });
 
+describe("an item address that cannot be decoded", () => {
+  it.each(["get", "patch", "delete"] as const)(
+    "returns 400 with an id error for %s",
+    async (method) => {
+      const res = await agent[method]("/media/%E0");
+
+      expect(res.status).toBe(400);
+      expect(res.body).toHaveProperty("errors.id");
+    },
+  );
+
+  it("returns 401 without a session", async () => {
+    const res = await request(app).get("/media/%E0");
+
+    expect(res.status).toBe(401);
+  });
+});
+
 describe("GET /media", () => {
   it("returns 401 without a session", async () => {
     const res = await request(app).get("/media");

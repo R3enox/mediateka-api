@@ -9,6 +9,7 @@ A REST API to keep a personal list of books, movies, series and games. Each user
 - Account: register, log in, log out, get the current user.
 - Media items: create, read, update and delete an item.
 - List: get the items page by page, with an optional filter by status.
+- API documentation: read and try every endpoint on one page in the browser, without login.
 
 The product has no other features.
 
